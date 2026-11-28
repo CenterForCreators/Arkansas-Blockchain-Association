@@ -2629,8 +2629,10 @@ if(new URLSearchParams(location.search).get('view')==='my-library')setTimeout(()
   // The existing modal stays on the marketplace page; no extra status link appears under the card.
  }
  function waitForFreeConfirmation(claimId){
-  const panel=freeModal('Sign in XAMAN','Confirming your signed NFT acceptance on XRPL...');
-  panel.append(html('div','spinner'),freeModalCloseButton());
+  const panel=document.getElementById('buy-modal-content');
+  // Keep the original popup open: no additional "Sign in" or confirmation screens.
+  const status=panel?.querySelector('#aba-free-xaman-status') || panel?.querySelector('.modal-sub');
+  if(status)status.textContent='Confirming your NFT on XRPL...';
   if(freeClaimPoll)clearInterval(freeClaimPoll);
   let count=0,checking=false;
   freeClaimPoll=setInterval(async()=>{
@@ -2669,18 +2671,24 @@ if(new URLSearchParams(location.search).get('view')==='my-library')setTimeout(()
  async function performFreeClaim(recordId){
   if(freeClaimBusy)return;
   freeClaimBusy=true;
-  const panel=freeModal('Sign in XAMAN','Preparing your 0 XRP member claim...');
+  const panel=freeModal('Sign in XAMAN','Preparing your XAMAN approval...');
   try{
    const a=await auth();const p=await proof(recordId,a.bearer);
    if(p.wallet!==a.w)throw Error('Your member wallet does not match Xaman');
    const entry=await api('/claims',a.token,{record_id:recordId,membership_attestation:p.attestation});
    // Continue existing offer/claim without starting a second NFT.
    const result=await advance(entry.id,recordId,a);
-   if(result.status==='pending'){
-    freeModal('Sign in XAMAN','Your NFT offer is confirming on XRPL. Return to My Library to continue.');
-    document.getElementById('buy-modal-content').append(freeModalCloseButton());return;
+   let ready=result;
+   // The existing signed mint/offer can take several ledgers to validate.
+   // Continue the SAME claim in this popup; never create a second claim or ask the member to retry.
+   for(let attempt=0;ready.status==='pending' && attempt<35;attempt++){
+    if(!document.getElementById('buy-modal')?.classList.contains('open'))return;
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    ready=await advance(entry.id,recordId,a);
    }
-   if(result.status==='claimed'){
+   if(ready.status==='pending')throw Error('NFT offer confirmation is taking longer than expected. You can reopen this claim without minting another NFT.');
+   if(!document.getElementById('buy-modal')?.classList.contains('open'))return;
+   if(ready.status==='claimed'){
     closeModal('buy-modal');
     document.getElementById('success-title').textContent='NFT Claimed';
     document.getElementById('success-message').textContent='This NFT is already in your library.';
