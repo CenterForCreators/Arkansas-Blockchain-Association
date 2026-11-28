@@ -1586,7 +1586,7 @@ async function processImageFile(file){
   }
 
  // Automatically resize and crop the image to 400x400
-const optimizedFile = await optimizeImage(file);
+const optimizedFile = file.type === 'image/gif' ? file : await optimizeImage(file);
 
 // Preview
 const reader = new FileReader();
@@ -1831,6 +1831,17 @@ function abaStandardFreeChanged(){const price=document.getElementById('nft-price
 function abaStandardMap(){try{return JSON.parse(localStorage.getItem('aba-standard-free-ids')||'{}')}catch{return {}}}
 function abaStandardSet(id,yes){const map=abaStandardMap();map[String(id)]=!!yes;localStorage.setItem('aba-standard-free-ids',JSON.stringify(map));}
 function abaStandardIsFree(id){return abaStandardMap()[String(id)]===true;}
+// ABA-only display state. Read the existing active catalog; paid submissions are unaffected.
+let abaStandardActiveListings=new Set();
+async function abaStandardRefreshActiveListings(){
+ try{
+  const r=await fetch('https://aba-tik-ideas-research-backend.onrender.com/api/ideas-research/member-distribution/catalog',{cache:'no-store'});
+  if(!r.ok)return;
+  const data=await r.json();
+  if(Array.isArray(data.items))abaStandardActiveListings=new Set(data.items.map(x=>String(x.submission_id)));
+ }catch(_){ /* Keep existing dashboard available if the optional catalog is unreachable. */ }
+}
+
 async function abaStandardToken(){
  const wallet=creatorWallet||localStorage.getItem('cfcWallet');
  let token=sessionStorage.getItem('aba_ideas_token');
@@ -1849,6 +1860,7 @@ async function abaStandardEnableFree(id){
   const token=await abaStandardToken();
   const r=await fetch('https://aba-tik-ideas-research-backend.onrender.com/api/ideas-research/member-distribution/submissions/'+encodeURIComponent(id)+'/enable',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({creator_consent:true})});
   const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Free member listing was not enabled');
+  abaStandardActiveListings.add(String(id));
   closeModal('xaman-modal');showSuccess('Free for ABA Members enabled','ABA members can now claim their wallet-restricted editions for 0 XRP.');loadDashboard();
  }catch(e){closeModal('xaman-modal');alert('NFT was minted, but ABA member distribution was not enabled: '+e.message+' You can retry from your dashboard.');}
 }
@@ -2057,6 +2069,7 @@ async function loadDashboard(){
 );
 
 const mine = await res.json();
+await abaStandardRefreshActiveListings();
 
 // Restore the creator's free-member selection from existing immutable submission metadata
 // when this dashboard is opened on another device.
@@ -2156,7 +2169,7 @@ const targetQty = Number(sub.batch_qty || sub.quantity || sub.qty || mintedCount
       ${normalizedStatus==='approved' && !mintDone ? `<button class="btn-sm-gold" onclick="startPayment(${sub.id})">Mint & Publish Your Content</button>` : ''}
             ${paymentDone && !mintDone ? `<button class="btn-sm-purple" onclick="startMint(${sub.id})">&#9889; Mint NFT</button>` : ''}
      
-      ${mintDone && abaStandardIsFree(sub.id) ? `<button class="btn-sm-purple" onclick="abaStandardEnableFree(${sub.id})">Enable Free ABA Member Claims</button>` : ''}
+      ${mintDone && abaStandardIsFree(sub.id) ? (abaStandardActiveListings.has(String(sub.id)) ? `<span class="progress-step ps-done">Free for ABA Members: Active</span>` : `<button class="btn-sm-purple" onclick="abaStandardEnableFree(${sub.id})">Enable Free ABA Member Claims</button>`) : ''}
       ${mintDone && !abaStandardIsFree(sub.id) ? `<button class="btn-sm-purple" id="sell-offer-btn-${sub.id}" onclick="listOnMarketplace(${sub.id}, false)">Create / Resume Sell Offers</button>` : ''}
       ${mintDone ? `<a href="/Knowledge_Library" class="btn-sm-outline" style="text-decoration:none;display:inline-block;">View Marketplace</a>` : ''}
       <button class="btn-sm-outline" onclick="removeSubmission(${sub.id})">Remove</button>
