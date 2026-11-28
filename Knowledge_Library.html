@@ -1595,6 +1595,7 @@ async function loadNFTs(){
     const r = await fetch(MARKET_API+'/api/market/all?tenant=aba');
     if(!r.ok) throw new Error('API error');
     allNFTs = await r.json();
+    window.abaPaidCatalogReady = true;
     // Update stat
     const listed = allNFTs.filter(n=>!n.is_delisted && (n.quantity > 0)).length;
     const statNFTs = document.getElementById('stat-nfts'); if (statNFTs) statNFTs.textContent = allNFTs.length;
@@ -2707,7 +2708,8 @@ if(new URLSearchParams(location.search).get('view')==='my-library')setTimeout(()
   try{const d=await json(base+'/member-distribution/catalog');cache=Array.isArray(d.items)?d.items:[];
    window.abaFreeSubmissionIds=new Set(cache.map(x=>String(x.submission_id)));
    window.abaFreeCatalogItems=cache;
-   if(typeof renderFilteredNFTs==='function')renderFilteredNFTs();
+   // Wait for the existing marketplace load before rendering free and paid cards together.
+   if(window.abaPaidCatalogReady && typeof renderFilteredNFTs==='function')renderFilteredNFTs();
   }catch(e){status('aba-free-member-status',e.message);}
  }
  function renderFreeCards(){
