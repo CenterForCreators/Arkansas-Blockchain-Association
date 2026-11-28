@@ -2739,7 +2739,13 @@ if(new URLSearchParams(location.search).get('view')==='my-library')setTimeout(()
      card.classList.add('visible');
      card.querySelectorAll('.sold-out-badge').forEach(el=>el.remove());
      if(alreadyClaimed){const badge=html('div','sold-out-badge','Sold Out');const cover=card.querySelector('.nft-img-wrap');if(cover)cover.append(badge);}
-     const qty=card.querySelector('.nft-qty');if(qty)qty.remove();
+     const qty=card.querySelector('.nft-qty');
+     if(qty && item.claimed_count == null)qty.remove();
+     if(qty && item.claimed_count != null){
+      const sold=Math.max(0,Number(item.claimed_count)||0);
+      const total=Math.max(0,Number(existing.quantity)||0);
+      qty.textContent=Math.max(0,total-sold)+' available · '+sold+' sold';
+     }
      const prices=card.querySelector('.nft-prices');
      if(prices)prices.replaceChildren(html('div','nft-price-rlusd','0 XRP for verified ABA members'));
      const actions=card.querySelector('.nft-buy-btns');
@@ -2754,7 +2760,12 @@ if(new URLSearchParams(location.search).get('view')==='my-library')setTimeout(()
      if(item.image_cid){const cover=html('img','nft-img');cover.src=IPFS_GATEWAY+item.image_cid;cover.alt=item.title||'ABA member content';img.append(cover);}
      const badge=html('div','nft-badge '+getCategoryBadgeClass(item.category),String(item.category||'Content').toUpperCase());img.append(badge);
      const body=html('div','nft-body');
-     body.append(html('div','nft-title',item.title),html('div','nft-desc',item.category),html('div','nft-price-rlusd','0 XRP for verified ABA members'));
+     body.append(html('div','nft-title',item.title),html('div','nft-desc',item.category));
+     if(item.quantity != null && item.claimed_count != null && Number.isFinite(Number(item.quantity))){
+      const sold=Math.max(0,Number(item.claimed_count)||0);
+      body.append(html('div','nft-qty',Math.max(0,Number(item.quantity)-sold)+' available · '+sold+' sold'));
+     }
+     body.append(html('div','nft-price-rlusd','0 XRP for verified ABA members'));
      if(alreadyClaimed){img.append(html('div','sold-out-badge','Sold Out'));body.append(html('span','order-badge badge-completed','Sold Out'));}
      else{const btn=html('button','btn-buy-rlusd','Claim for 0 XRP');btn.type='button';btn.onclick=()=>claim(item.record_id);body.append(btn);}
      card.append(img,body);
