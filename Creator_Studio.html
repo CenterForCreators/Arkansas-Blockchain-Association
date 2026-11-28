@@ -1838,11 +1838,7 @@ async function abaStandardRefreshActiveListings(){
   const r=await fetch('https://aba-tik-ideas-research-backend.onrender.com/api/ideas-research/member-distribution/catalog',{cache:'no-store'});
   if(!r.ok)return;
   const data=await r.json();
-  if(Array.isArray(data.items)){
-   abaStandardActiveListings=new Set(data.items.map(x=>String(x.submission_id)));
-   // An existing active ABA free listing remains identifiable after local browser data is cleared.
-   for(const id of abaStandardActiveListings)if(!abaStandardIsFree(id))abaStandardSet(id,true);
-  }
+  if(Array.isArray(data.items))abaStandardActiveListings=new Set(data.items.map(x=>String(x.submission_id)));
  }catch(_){ /* Keep existing dashboard available if the optional catalog is unreachable. */ }
 }
 
@@ -2173,7 +2169,6 @@ const targetQty = Number(sub.batch_qty || sub.quantity || sub.qty || mintedCount
       ${normalizedStatus==='approved' && !mintDone ? `<button class="btn-sm-gold" onclick="startPayment(${sub.id})">Mint & Publish Your Content</button>` : ''}
             ${paymentDone && !mintDone ? `<button class="btn-sm-purple" onclick="startMint(${sub.id})">&#9889; Mint NFT</button>` : ''}
      
-      ${mintDone && abaStandardIsFree(sub.id) ? `<div style="width:100%;font-size:.78rem;color:#87CEEB">Free for ABA Members (0 XRP)</div>` : ''}
       ${mintDone && abaStandardIsFree(sub.id) ? (abaStandardActiveListings.has(String(sub.id)) ? `<span class="progress-step ps-done">Free for ABA Members: Active</span>` : `<button class="btn-sm-purple" onclick="abaStandardEnableFree(${sub.id})">Enable Free ABA Member Claims</button>`) : ''}
       ${mintDone && !abaStandardIsFree(sub.id) ? `<button class="btn-sm-purple" id="sell-offer-btn-${sub.id}" onclick="listOnMarketplace(${sub.id}, false)">Create / Resume Sell Offers</button>` : ''}
       ${mintDone ? `<a href="/Knowledge_Library" class="btn-sm-outline" style="text-decoration:none;display:inline-block;">View Marketplace</a>` : ''}
