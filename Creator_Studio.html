@@ -1747,7 +1747,7 @@ async function abaVideoUpload(file){
       probe.onerror=()=>{clearTimeout(timeout);reject(Error('Unable to read this MP4 video.'))};
       probe.src=url;
     });
-    if(!Number.isFinite(seconds)||seconds<=0||seconds>300)throw Error('Video must be 5 minutes or less.');
+    if(!Number.isFinite(seconds)||seconds<=0||seconds>900)throw Error('Video must be 15 minutes or less.');
   }catch(e){URL.revokeObjectURL(url);abaVideoStatus(e.message,true);return;}
   // Use the same connected wallet already established at the wizard's first step.
   // Do not request a new Xaman session or invoke any wallet authentication here.
@@ -2691,7 +2691,7 @@ function abaIrCategoryChanged(){
   const input=abaIrEl('content-file-input');
   input.accept=isVideo?'.mp4,video/mp4':'.docx,.pdf,.txt';
   abaIrEl('content-upload-zone').querySelector('h4').textContent=isVideo?'Select your MP4 video':'Drag and drop your content file here';
-  abaIrEl('content-upload-zone').querySelector('p').textContent=isVideo?'MP4 • Maximum 5 minutes • 60 MB':'Accepted format: Word (.docx) (max 100MB)';
+  abaIrEl('content-upload-zone').querySelector('p').textContent=isVideo?'MP4 • Maximum 15 minutes • 60 MB':'Accepted format: Word (.docx) (max 100MB)';
   const previous=abaIrEl('content-upload-zone').dataset.videoMode==='yes';
   if(previous!==isVideo){
     abaIrEl('content-upload-zone').dataset.videoMode=isVideo?'yes':'no';
@@ -2700,7 +2700,7 @@ function abaIrCategoryChanged(){
   }
   if(!isVideo)abaIrEl('aba-video-preview').hidden=true;
  const guidance=abaIrEl('aba-content-type-guidance');
-  if(guidance) guidance.textContent=isVideo?'Required: Upload your MP4 video privately (maximum 5 minutes).':kind==='idea'?'Required: Enter your idea or upload a Word document.':kind==='research'?'Required: Upload your research as a Word document.':(kind==='article'||kind==='book')?'Upload your content as a Word document.':'Optional: Upload a content file, or continue without one.';
+  if(guidance) guidance.textContent=isVideo?'Required: Upload your MP4 video privately (maximum 15 minutes).':kind==='idea'?'Required: Enter your idea or upload a Word document.':kind==='research'?'Required: Upload your research as a Word document.':(kind==='article'||kind==='book')?'Upload your content as a Word document.':'Optional: Upload a content file, or continue without one.';
  abaIrEl('creator-studio').classList.toggle('aba-ir-visual-mode',enabled);
  abaIrShow('aba-ir-cover-choice',enabled);
  abaIrShow('standard-cover-guidance',true);
