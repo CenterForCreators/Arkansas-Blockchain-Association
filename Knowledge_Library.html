@@ -2747,11 +2747,11 @@ if(new URLSearchParams(location.search).get('view')==='my-library')setTimeout(()
       qty.textContent=Math.max(0,total-sold)+' available · '+sold+' sold';
      }
      const prices=card.querySelector('.nft-prices');
-     if(prices)prices.replaceChildren(html('div','nft-price-rlusd','0 XRP for verified ABA members'));
+     if(prices)prices.replaceChildren(html('div','nft-price-rlusd','Free'));
      const actions=card.querySelector('.nft-buy-btns');
      if(actions){
       if(alreadyClaimed){actions.replaceChildren(html('span','order-badge badge-completed','Sold Out'));}
-      else{const btn=html('button','btn-buy-rlusd','Claim for 0 XRP');btn.type='button';btn.onclick=()=>claim(item.record_id);actions.replaceChildren(btn);}
+      else{const btn=html('button','btn-buy-rlusd','Claim Video');btn.type='button';btn.onclick=()=>claim(item.record_id);actions.replaceChildren(btn);}
      }
      card.querySelectorAll('.nft-img[data-src]').forEach(img=>imageObserver.observe(img));
     }else{
@@ -2765,9 +2765,9 @@ if(new URLSearchParams(location.search).get('view')==='my-library')setTimeout(()
       const sold=Math.max(0,Number(item.claimed_count)||0);
       body.append(html('div','nft-qty',Math.max(0,Number(item.quantity)-sold)+' available · '+sold+' sold'));
      }
-     body.append(html('div','nft-price-rlusd','0 XRP for verified ABA members'));
+     body.append(html('div','nft-price-rlusd','Free'));
      if(alreadyClaimed){img.append(html('div','sold-out-badge','Sold Out'));body.append(html('span','order-badge badge-completed','Sold Out'));}
-     else{const btn=html('button','btn-buy-rlusd','Claim for 0 XRP');btn.type='button';btn.onclick=()=>claim(item.record_id);body.append(btn);}
+     else{const btn=html('button','btn-buy-rlusd','Claim Video');btn.type='button';btn.onclick=()=>claim(item.record_id);body.append(btn);}
      card.append(img,body);
     }
     if(activeCategory==='all')freeCardsForAll.push(card);
