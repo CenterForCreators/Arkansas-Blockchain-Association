@@ -1903,7 +1903,7 @@ if(!wallet) return;
   const grid = document.getElementById('orders-grid');
   grid.innerHTML = '<div class="nft-loading"><div class="nft-loading-spinner"></div><div>Loading your library...</div></div>';
   try {
-    const r = await fetch(MARKET_API+'/api/orders/by-wallet/'+wallet);
+    const r = await fetch(MARKET_API+'/api/orders/by-wallet/'+wallet+'?tenant=aba');
     if(!r.ok) throw new Error('Failed');
     const paidOrders = await r.json();
     // The free editions are returned in the same order format, but only when
@@ -2180,7 +2180,7 @@ function loadRedeem() {
     return;
   }
   el.innerHTML = '<div style="color:#87CEEB;padding:2rem;">Loading your NFTs...</div>';
-  fetch(MARKET_API + '/api/orders/by-wallet/' + connectedWallet)
+  fetch(MARKET_API + '/api/orders/by-wallet/' + connectedWallet + '?tenant=aba')
     .then(r => r.json())
     .then(orders => {
       if (!orders.length) {
