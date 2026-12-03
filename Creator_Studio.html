@@ -2065,7 +2065,7 @@ async function loadDashboard(){
   try {
 
   const res = await fetch(
-  CREATOR_API + '/api/submissions/by-wallet/' + wallet
+  CREATOR_API + '/api/submissions/by-wallet/' + wallet + '?tenant=aba'
 );
 
 const mine = await res.json();
