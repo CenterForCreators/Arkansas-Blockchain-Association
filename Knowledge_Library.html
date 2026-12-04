@@ -1121,6 +1121,7 @@ async function disconnectWallet(){
   }catch(e){}
 
   connectedWallet = null;
+  abaOrdersRequestId++;
 
   // Clear ALL wallet persistence
   localStorage.removeItem('cfcWallet');
@@ -1180,13 +1181,18 @@ async function disconnectWallet(){
 
 function setConnected(acc){
   if(!acc) return;
-  if(connectedWallet && connectedWallet === acc) return;
+  if(connectedWallet && connectedWallet === acc){
+    if(document.getElementById('my-orders')?.style.display === 'block')loadOrders();
+    return;
+  }
 
   connectedWallet = acc;
   localStorage.setItem('cfcWallet', acc);
   localStorage.setItem('xrpl_account', acc);
 
   updateWalletUI();
+  // Refresh only the currently displayed purchase history when the wallet changes.
+  if(document.getElementById('my-orders')?.style.display === 'block')loadOrders();
 
 // Show non-intrusive trustline status; do not automatically request a signing transaction.
 abaCheckTrustlines(acc);
@@ -1891,6 +1897,7 @@ function showXamanStep(payload){
 }
 
 // ── ORDERS ──
+  let abaOrdersRequestId = 0;
   async function loadOrders(){
     console.log('LOAD ORDERS RUNNING');
  const wallet =
@@ -1900,6 +1907,7 @@ function showXamanStep(payload){
   localStorage.getItem('xummAccount') ||
   sessionStorage.getItem('connectedAccount');
 if(!wallet) return;
+  const requestId = ++abaOrdersRequestId;
   const grid = document.getElementById('orders-grid');
   grid.innerHTML = '<div class="nft-loading"><div class="nft-loading-spinner"></div><div>Loading your library...</div></div>';
   try {
@@ -1917,6 +1925,8 @@ if(!wallet) return;
       if(!Array.isArray(freeOrders))throw new Error('Invalid ABA ownership records');
     } catch(e) { freeError=e.message||'ABA claim lookup unavailable'; }
     if(!Array.isArray(paidOrders))throw new Error('Invalid paid purchase records');
+    // An older request must never overwrite results for a newly connected wallet.
+    if(requestId !== abaOrdersRequestId || connectedWallet !== wallet)return;
     const orders=paidOrders.concat(freeOrders).sort((a,b)=>{
       // Keep claimed free editions in the main purchase grid above the
       // separate Ideas & Research section; newest first within each group.
@@ -1978,6 +1988,7 @@ if(!wallet) return;
   </div>
 `).join('');
     } catch(e){
+  if(requestId !== abaOrdersRequestId || connectedWallet !== wallet)return;
   grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
     <div class="empty-icon">&#128196;</div>
     <div class="empty-title">Library unavailable</div>
