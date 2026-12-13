@@ -1844,47 +1844,16 @@ async function abaStandardRefreshActiveListings(){
 
 async function abaStandardToken(){
  const wallet=creatorWallet||localStorage.getItem('cfcWallet');
- const base='https://aba-tik-ideas-research-backend.onrender.com/api/ideas-research';
  let token=sessionStorage.getItem('aba_ideas_token');
  if(token&&sessionStorage.getItem('aba_ideas_wallet')===wallet){
-  try{const r=await fetch(base+'/records',{headers:{Authorization:'Bearer '+token}});if(r.ok)return token;}catch(_){}
+  try{const r=await fetch('https://aba-tik-ideas-research-backend.onrender.com/api/ideas-research/records',{headers:{Authorization:'Bearer '+token}});if(r.ok)return token;}catch(_){}
   sessionStorage.removeItem('aba_ideas_token');sessionStorage.removeItem('aba_ideas_wallet');
  }
- // Prefer the same existing Xaman OAuth session that worked for earlier free listings.
- let bearer='';
- try{bearer=await Promise.race([Promise.resolve(getXumm().environment.bearer),new Promise(r=>setTimeout(()=>r(''),7000))])||'';}catch(_){}
- if(bearer){
-  try{
-   const r=await fetch(base+'/auth/existing-wallet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({xaman_bearer:bearer})});
-   const d=await r.json();
-   if(r.ok&&d.wallet===wallet&&d.token){sessionStorage.setItem('aba_ideas_token',d.token);sessionStorage.setItem('aba_ideas_wallet',d.wallet);return d.token;}
-  }catch(_){}
- }
- // When the page restored only the wallet address, obtain the SAME ABA wallet proof
- // through the backend's already-existing Xaman SignIn flow; do not remint anything.
- const startRes=await fetch(base+'/auth/start',{method:'POST'});
- const start=await startRes.json();
- if(!startRes.ok||!start.challenge_id||!start.xaman_url)throw Error(start.error||'Could not open Xaman wallet verification');
- showXamanModal('Verify your connected wallet','Sign in with the same wallet to enable Free ABA Member Claims. No new NFT will be minted.');
- const qr=document.getElementById('xaman-qr');
- qr.replaceChildren();
- const canvas=document.createElement('canvas');qr.appendChild(canvas);
- if(typeof QRCode!=='undefined')QRCode.toCanvas(canvas,start.xaman_url,{width:180},()=>{});
- const link=document.createElement('a');link.href=start.xaman_url;link.target='_blank';link.rel='noopener noreferrer';link.className='xaman-link-btn';link.textContent='Open in XAMAN App';qr.appendChild(link);
- const status=document.getElementById('xaman-status');if(status)status.textContent='Waiting for Xaman wallet verification...';
- for(let i=0;i<36;i++){
-  await new Promise(r=>setTimeout(r,5000));
-  if(!document.getElementById('xaman-modal')?.classList.contains('open'))throw Error('Wallet verification cancelled');
-  try{
-   const r=await fetch(base+'/auth/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challenge_id:start.challenge_id})});
-   const d=await r.json();
-   if(r.ok&&d.token){
-    if(d.wallet!==wallet)throw Error('Xaman verified a different wallet. Use your original creator wallet.');
-    sessionStorage.setItem('aba_ideas_token',d.token);sessionStorage.setItem('aba_ideas_wallet',d.wallet);return d.token;
-   }
-  }catch(e){if(e.message.includes('different wallet'))throw e;}
- }
- throw Error('Xaman verification timed out. Retry Enable Free ABA Member Claims.');
+ const bearer=await Promise.race([Promise.resolve(getXumm().environment.bearer).catch(()=>''),new Promise(r=>setTimeout(()=>r(''),7000))]);
+ if(!bearer)throw Error('Existing Xaman session unavailable. Reopen Creator Studio with your connected wallet.');
+ const r=await fetch('https://aba-tik-ideas-research-backend.onrender.com/api/ideas-research/auth/existing-wallet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({xaman_bearer:bearer})});
+ const d=await r.json();if(!r.ok||d.wallet!==wallet||!d.token)throw Error(d.error||'Existing Xaman wallet could not be verified');
+ sessionStorage.setItem('aba_ideas_token',d.token);sessionStorage.setItem('aba_ideas_wallet',d.wallet);return d.token;
 }
 async function abaStandardEnableFree(id){
  try{
